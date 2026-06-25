@@ -51,6 +51,7 @@ func NewRouter(subscriptionService subscriptionService, logger *zap.Logger) http
 	}))
 
 	router.Get("/health", handler.health)
+	router.Get("/healthz", handler.health)
 
 	router.Route("/api/v1", func(router chi.Router) {
 		router.Post("/subscriptions", handler.createSubscription)

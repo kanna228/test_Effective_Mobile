@@ -53,3 +53,13 @@ curl -X POST http://localhost:8080/api/v1/subscriptions \
 ```bash
 curl "http://localhost:8080/api/v1/subscriptions/sum?period_from=07-2025&period_to=12-2025&user_id=60601fee-2bf1-4721-ae6f-7636e79a0cba&service_name=Yandex%20Plus"
 ```
+
+## Smoke Test
+
+After `docker compose up --build` starts the stack, run the end-to-end API check:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\smoke.ps1
+```
+
+The script checks health, Swagger, create, list, get, sum, update, delete, and 404 after delete. It creates a temporary subscription with unique data and removes it at the end.
