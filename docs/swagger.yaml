@@ -1,0 +1,238 @@
+openapi: 3.0.3
+info:
+  title: Subscription Aggregation API
+  version: 1.0.0
+  description: REST API for user online subscription aggregation.
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/subscriptions:
+    post:
+      summary: Create subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscription"
+      responses:
+        "201":
+          description: Created subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    get:
+      summary: List subscriptions
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+        - $ref: "#/components/parameters/ServiceName"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        "200":
+          description: Subscription list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Subscription"
+  /api/v1/subscriptions/sum:
+    get:
+      summary: Calculate subscription total for period
+      description: Sums monthly prices for every active month inside the requested inclusive period.
+      parameters:
+        - name: period_from
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^(0[1-9]|1[0-2])-[0-9]{4}$
+            example: 07-2025
+        - name: period_to
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^(0[1-9]|1[0-2])-[0-9]{4}$
+            example: 12-2025
+        - $ref: "#/components/parameters/UserID"
+        - $ref: "#/components/parameters/ServiceName"
+      responses:
+        "200":
+          description: Total amount in rubles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 2400
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/v1/subscriptions/{id}:
+    get:
+      summary: Get subscription by id
+      parameters:
+        - $ref: "#/components/parameters/SubscriptionID"
+      responses:
+        "200":
+          description: Subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Update subscription by id
+      parameters:
+        - $ref: "#/components/parameters/SubscriptionID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubscription"
+      responses:
+        "200":
+          description: Updated subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: Delete subscription by id
+      parameters:
+        - $ref: "#/components/parameters/SubscriptionID"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  parameters:
+    SubscriptionID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserID:
+      name: user_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      example: 60601fee-2bf1-4721-ae6f-7636e79a0cba
+    ServiceName:
+      name: service_name
+      in: query
+      schema:
+        type: string
+      example: Yandex Plus
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    CreateSubscription:
+      type: object
+      required:
+        - service_name
+        - price
+        - user_id
+        - start_date
+      properties:
+        service_name:
+          type: string
+          example: Yandex Plus
+        price:
+          type: integer
+          minimum: 1
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+          example: 60601fee-2bf1-4721-ae6f-7636e79a0cba
+        start_date:
+          type: string
+          pattern: ^(0[1-9]|1[0-2])-[0-9]{4}$
+          example: 07-2025
+        end_date:
+          type: string
+          pattern: ^(0[1-9]|1[0-2])-[0-9]{4}$
+          example: 12-2025
+    UpdateSubscription:
+      allOf:
+        - $ref: "#/components/schemas/CreateSubscription"
+    Subscription:
+      allOf:
+        - $ref: "#/components/schemas/CreateSubscription"
+        - type: object
+          required:
+            - id
+            - created_at
+            - updated_at
+          properties:
+            id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: validation error

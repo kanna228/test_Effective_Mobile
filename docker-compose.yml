@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: subscriptions-postgres
+    environment:
+      POSTGRES_DB: subscriptions
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d subscriptions"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: subscriptions-api
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/subscriptions?sslmode=disable
+      CONFIG_PATH: config/config.yaml
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: 8080
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-c", "./migrate up && ./api"]
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.17.14
+    container_name: subscriptions-swagger
+    environment:
+      SWAGGER_JSON: /docs/swagger.yaml
+    volumes:
+      - ./docs:/docs:ro
+    ports:
+      - "${SWAGGER_PORT:-8081}:8080"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
